@@ -2,7 +2,7 @@
 # defaults file for PhotoPipelineIngest
 
 # Plan only: download and organize as normal, but immich-go runs with
-# --dry-run and nothing in Dropbox is moved or deleted. Leave this true until a
+# --dry-run and nothing in Dropbox or Google Drive is changed. Leave this true until a
 # dry run's manifest has been checked, then set it false in the Ascender job
 # template's extra vars.
 photo_dry_run: true
@@ -13,12 +13,20 @@ photo_source_dir: Camera Uploads
 photo_dest_dir: Photos By Date
 photo_dest_format: "%Y/%Y_%m/%Y_%m_%d"
 
+# Google Drive folder, relative to the Drive root, with the same layout as
+# photo_dest_dir. The rclone remote is always named "gdrive". Each file is
+# uploaded here before its Dropbox original is moved (HLT-99).
+photo_gdrive_dest_dir: Photos By Date
+
 # Local working area on the target host.
 photo_base_dir: /var/lib/photo-pipeline
 photo_staging_dir: "{{ photo_base_dir }}/staging"
 photo_manifest_dir: "{{ photo_base_dir }}/manifests"
 photo_manifest_retention_days: 90
 photo_script_path: /usr/local/libexec/photo-pipeline/photo_organize.py
+# Seconds. The organizer uploads every staged file to Google Drive, videos
+# included, so it runs async like the immich-go upload.
+photo_organize_timeout: 14400
 
 # Extra rclone flags for the download, e.g. ['--bwlimit', '20M'] if the run
 # starts slowing the Gitea runner on the same host.
@@ -35,9 +43,9 @@ immich_go_install_dir: "/opt/immich-go/{{ immich_go_version }}"
 immich_go_upload_timeout: 14400
 
 # rclone takes the whole remote from these variables, so no rclone.conf is
-# written. The token may be stored in Vault as a JSON string or as an object.
+# written. The tokens may be stored in Vault as JSON strings or as objects.
 #
-# The leading space in the token is deliberate. Ansible converts any templated
+# The leading space in each token is deliberate. Ansible converts any templated
 # string that starts with "{" back into a dictionary, and the environment then
 # receives its Python form ({'access_token': ...}), which rclone rejects as
 # JSON. The space stops the conversion, and JSON allows leading whitespace.
@@ -46,6 +54,11 @@ photo_rclone_env:
   RCLONE_CONFIG_DROPBOX_CLIENT_ID: "{{ dropbox_cred.app_key }}"
   RCLONE_CONFIG_DROPBOX_CLIENT_SECRET: "{{ dropbox_cred.app_secret }}"
   RCLONE_CONFIG_DROPBOX_TOKEN: " {{ dropbox_cred.token if dropbox_cred.token is string else (dropbox_cred.token | to_json) }}"
+  RCLONE_CONFIG_GDRIVE_TYPE: drive
+  RCLONE_CONFIG_GDRIVE_SCOPE: drive
+  RCLONE_CONFIG_GDRIVE_CLIENT_ID: "{{ gdrive_cred.client_id }}"
+  RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: "{{ gdrive_cred.client_secret }}"
+  RCLONE_CONFIG_GDRIVE_TOKEN: " {{ gdrive_cred.token if gdrive_cred.token is string else (gdrive_cred.token | to_json) }}"
 
 # Result reporting to a Zabbix trapper item, the same pattern as the Proxmox
 # backup webhooks. The item has to exist first; see the README. Dry runs never

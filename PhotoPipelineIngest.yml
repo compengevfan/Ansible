@@ -1,6 +1,7 @@
 ---
 # HLT-1, Stage 1: Dropbox Camera Uploads to Immich, then file the originals
-# into Photos By Date. Scheduled in Ascender; see
+# into Photos By Date in Google Drive and Dropbox (HLT-99). Scheduled in
+# Ascender; see
 # roles/PhotoPipelineIngest/README.md. Runs as a dry run until photo_dry_run is
 # set false in the job template's extra vars.
 - name: GetCredentials
@@ -15,6 +16,7 @@
           - linuxroot
           - immich
           - dropbox
+          - gdrive
           - zabbixapi
 
 - name: Run the PhotoPipelineIngest Role

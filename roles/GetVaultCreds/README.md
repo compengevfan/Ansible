@@ -41,6 +41,7 @@ Each entry is looked up with `community.hashi_vault.hashi_vault` and
 | `cacert` | `cacert_info` | `ca_cert` |
 | `immich` | `immich_cred` | `immich` |
 | `dropbox` | `dropbox_cred` | `dropbox` |
+| `gdrive` | `gdrive_cred` | `gdrive` |
 | `smbstorage1` | `smbstorage1_cred` | `smb/storage1` |
 | `smbstorage3` | `smbstorage3_cred` | `smb/storage3` |
 | `asustoradmin` | `asustoradmin_cred` | `storage/asustor_admin` |
@@ -55,7 +56,9 @@ The facts are dictionaries whose keys come from the secret itself — usually
 - `certificateauthority_info.ca_config`, `.cert_template` — CA configuration
   rather than a credential at all
 - `immich_cred.api_key` and `.url`, and `dropbox_cred.app_key`, `.app_secret`, `.token`
-  (the Dropbox app rclone uses) — read by `PhotoPipelineIngest`
+  (the Dropbox app rclone uses), and `gdrive_cred.client_id`, `.client_secret`,
+  `.token` (the Google Drive OAuth client rclone uses) — read by
+  `PhotoPipelineIngest`
 - `smbstorage1_cred` / `smbstorage3_cred`: `username`, `password`, optional
   `domain` — the SMB mounts in `PhotoPipelineBackup`
 - `asustoradmin_cred`: `username`, `password`, plus `ssh_private_key`,
