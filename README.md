@@ -100,7 +100,7 @@ Playbooks
 
 | Playbook | Role | What it does |
 |---|---|---|
-| `PhotoPipelineIngest.yml` | `PhotoPipelineIngest` | Nightly: Dropbox Camera Uploads to Immich, then file the originals into Photos By Date (HLT-1) |
+| `PhotoPipelineIngest.yml` | `PhotoPipelineIngest` | Nightly: Dropbox Camera Uploads to Immich, then file the originals into Photos By Date in Google Drive and Dropbox (HLT-1, HLT-99) |
 | `PhotoPipelineBackup.yml` | `PhotoPipelineBackup` | Nightly, after the ingest: mirror Immich changes, deletions included, onto the Storage1 backup (HLT-1) |
 | `PhotoPipelineUsb.yml` | `PhotoPipelineUsb` | Nightly, after the backup: keep the detachable USB photo drive on Storage3 current; skips quietly when it is unplugged (HLT-1) |
 
@@ -175,7 +175,7 @@ Each role has its own README with its variables, requirements and caveats.
 | `GitGetVmInfo` | Fetch a server build definition from GitHub |
 | `NetboxAddVM` | Create the VM, interface, IP and DNS record |
 | `NetboxRemoveVM` | Delete the VM from NetBox |
-| `PhotoPipelineIngest` | Dropbox Camera Uploads to Immich via rclone and immich-go, then date-file in Dropbox |
+| `PhotoPipelineIngest` | Dropbox Camera Uploads to Immich via rclone and immich-go, then date-file in Google Drive and Dropbox |
 | `PhotoPipelineBackup` | Copy new Immich assets to Storage1 and delete trashed ones, driven by the Immich API |
 | `PhotoPipelineUsb` | Sync Immich changes onto a USB drive on Storage3 over SSH (rsync on the NAS), found by filesystem UUID |
 | `ProxmoxBalanceCluster` | **Scaffold only — no tasks.** Intended to rebalance VMs across Proxmox nodes |

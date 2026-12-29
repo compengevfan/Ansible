@@ -1,20 +1,26 @@
 ---
 # tasks file for PhotoPipelineIngest
 # HLT-1, Stage 1: Dropbox "Camera Uploads" to Immich, then file the originals
-# into "Photos By Date". Replaces PictureOrg.bat on JAX-WKN101.
+# into "Photos By Date" in Google Drive and Dropbox (HLT-99). Replaces
+# PictureOrg.bat on JAX-WKN101.
 #
-#   1. rclone copies Camera Uploads into a local staging folder. The Dropbox
+#   1. Google Drive is checked, so an expired token stops the run before
+#      anything else happens.
+#   2. rclone copies Camera Uploads into a local staging folder. The Dropbox
 #      API only exposes files that have finished uploading, so there is no
 #      partial-file problem and no sync client to stop.
-#   2. immich-go uploads the staging folder. If it fails, nothing is moved.
-#   3. photo_organize.py dates each file and moves the original server-side in
-#      Dropbox with rclone moveto. Nothing is uploaded twice.
-#   4. Staging is cleared, old manifests pruned, and the result pushed to Zabbix.
+#   3. immich-go uploads the staging folder. If it fails, nothing is filed.
+#   4. photo_organize.py dates each file, uploads the staged copy to Google
+#      Drive, and only then moves the original server-side in Dropbox with
+#      rclone moveto. A file whose Drive upload fails stays in Camera Uploads
+#      and is retried next run.
+#   5. Staging is cleared, old manifests pruned, and the result pushed to Zabbix.
 #
 # Credentials: the calling playbook runs GetVaultCreds with 'immich' (Immich API
-# key), 'dropbox' (the Dropbox app values) and 'zabbixapi' in includecred.
+# key), 'dropbox' (the Dropbox app values), 'gdrive' (the Google Drive OAuth
+# client and token) and 'zabbixapi' in includecred.
 
-- name: Check the Immich and Dropbox values were read from Vault
+- name: Check the Immich, Dropbox and Google Drive values were read from Vault
   ansible.builtin.assert:
     that:
       - immich_cred is defined
@@ -25,10 +31,15 @@
       - dropbox_cred.app_key is defined
       - dropbox_cred.app_secret is defined
       - dropbox_cred.token is defined
+      - gdrive_cred is defined
+      - gdrive_cred.client_id is defined
+      - gdrive_cred.client_secret is defined
+      - gdrive_cred.token is defined
     fail_msg: >-
-      A Vault value is missing. Run GetVaultCreds with 'immich' and 'dropbox'
-      in includecred, and check HomeLabSecrets/data/immich holds api_key and url, and
-      HomeLabSecrets/data/dropbox holds app_key, app_secret and token.
+      A Vault value is missing. Run GetVaultCreds with 'immich', 'dropbox' and
+      'gdrive' in includecred, and check HomeLabSecrets/data/immich holds api_key
+      and url, HomeLabSecrets/data/dropbox holds app_key, app_secret and token,
+      and HomeLabSecrets/data/gdrive holds client_id, client_secret and token.
     quiet: true
 
 # ---------------------------------------------------------------------------
@@ -124,6 +135,15 @@
 
 - name: Run the ingest
   block:
+    # First, so an expired or revoked Google token fails the run, and shows in
+    # Zabbix under this task's name, before anything is downloaded or uploaded.
+    - name: Check Google Drive is reachable
+      ansible.builtin.command:
+        argv: "{{ ['rclone', 'lsd', 'gdrive:' ~ photo_gdrive_dest_dir] }}"
+      environment: "{{ photo_rclone_env }}"
+      changed_when: false
+      check_mode: false
+
     # Leftovers from a run that died are already in Dropbox and get fetched
     # again, so emptying staging first loses nothing.
     - name: Empty the staging folder
@@ -187,22 +207,27 @@
     # Immich took the upload.
     - name: Stop if the Immich upload failed
       ansible.builtin.fail:
-        msg: "immich-go exited {{ photo_upload.rc | default('without a return code (timed out?)') }}. Nothing was moved in Dropbox."
+        msg: "immich-go exited {{ photo_upload.rc | default('without a return code (timed out?)') }}. Nothing was filed in Dropbox or Google Drive."
       when:
         - photo_staged.matched > 0
         - photo_upload.rc | default(1) != 0
 
-    - name: File the originals into {{ photo_dest_dir }}
+    # Async because each file is now uploaded to Google Drive, videos included,
+    # and a long silent SSH task can time out.
+    - name: File the originals into Google Drive and Dropbox
       ansible.builtin.command:
         argv: >-
           {{ ['python3', photo_script_path,
               '--staging', photo_staging_dir,
               '--source', 'dropbox:' ~ photo_source_dir,
               '--dest', 'dropbox:' ~ photo_dest_dir,
+              '--gdrive-dest', 'gdrive:' ~ photo_gdrive_dest_dir,
               '--format', photo_dest_format,
               '--manifest', photo_manifest_path]
              + (['--dry-run'] if photo_dry_run | bool else []) }}
       environment: "{{ photo_rclone_env }}"
+      async: "{{ photo_organize_timeout }}"
+      poll: 30
       register: photo_organize
       failed_when: false
       changed_when: false
@@ -225,18 +250,21 @@
     - name: Stop if any file failed to move
       ansible.builtin.fail:
         msg: >-
-          The organizer exited {{ photo_organize.rc }}. Failed files are listed
-          above and in {{ photo_manifest_path }} on {{ inventory_hostname }}.
-          They are still in {{ photo_source_dir }} and will be retried next run.
+          The organizer exited {{ photo_organize.rc | default('without a return code (timed out?)') }}.
+          Failed files are listed above and in {{ photo_manifest_path }} on
+          {{ inventory_hostname }}. They are still in {{ photo_source_dir }} and
+          will be retried next run.
       when:
         - photo_staged.matched > 0
-        - photo_organize.rc != 0
+        - photo_organize.rc | default(1) != 0
 
     - name: Build the result message
       ansible.builtin.set_fact:
         photo_message: >-
           {{ photo_summary.files }} files: {{ photo_summary.moved }} moved,
           {{ photo_summary.duplicate_removed }} duplicates removed,
+          {{ photo_summary.gdrive_planned if photo_dry_run | bool else photo_summary.gdrive_uploaded }}
+          uploaded to Google Drive ({{ photo_summary.gdrive_present }} already there),
           {{ photo_summary.date_from_modtime }} dated by modification time
       when: photo_summary is defined
 
@@ -314,4 +342,4 @@
 
     - name: Show the result
       ansible.builtin.debug:
-        msg: "{{ 'DRY RUN, nothing changed in Dropbox. ' if photo_dry_run | bool else '' }}{{ photo_status }}: {{ photo_message | trim }}"
+        msg: "{{ 'DRY RUN, nothing changed in Dropbox or Google Drive. ' if photo_dry_run | bool else '' }}{{ photo_status }}: {{ photo_message | trim }}"

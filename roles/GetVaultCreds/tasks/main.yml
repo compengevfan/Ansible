@@ -97,6 +97,14 @@
   no_log: true
   when: "'dropbox' in includecred"
 
+# The Google Drive OAuth client and token rclone uses, for the photo pipeline
+# (HLT-99).
+- name: Get Google Drive cred from Vault
+  set_fact:
+    gdrive_cred: "{{ lookup('community.hashi_vault.hashi_vault','secret=HomeLabSecrets/data/gdrive validate_certs=False') }}"
+  no_log: true
+  when: "'gdrive' in includecred"
+
 # SMB accounts for the Storage1 and Storage3 shares (username, password, and
 # optionally domain), for the photo backup, HLT-1.
 - name: Get Storage1 SMB cred from Vault
