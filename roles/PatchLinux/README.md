@@ -103,7 +103,11 @@ Scheduling in Ascender
 
 Run it once by hand first, ideally with `--check` (Ascender's "Check" job type).
 That shows what would be updated and who would reboot, without changing
-anything.
+anything. In check mode the reboot decision is a prediction, because
+`dnf needs-restarting` can only judge packages that are actually installed. A
+host is predicted to need a reboot when dnf would update one of
+`patch_linux_reboot_packages` (the kernel, glibc, systemd and the rest of
+needs-restarting's core list).
 
 Example Playbook
 ----------------

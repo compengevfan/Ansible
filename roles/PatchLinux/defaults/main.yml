@@ -7,6 +7,20 @@
 # Reboot even when dnf needs-restarting says it is not needed.
 patch_linux_force_reboot: false
 
+# Used only in check mode, to predict the reboot that dnf needs-restarting
+# would ask for after a real run. Same core list needs-restarting uses.
+patch_linux_reboot_packages:
+  - kernel
+  - kernel-rt
+  - glibc
+  - linux-firmware
+  - systemd
+  - dbus
+  - dbus-broker
+  - dbus-daemon
+  - microcode_ctl
+  - zlib
+
 # Hosts that must not be rebooted while the job is running, because the job is
 # running on them. They get a delayed reboot instead, at the very end. Ascender
 # runs as a pod on the jax-k3s001l k3s cluster.

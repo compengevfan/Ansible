@@ -35,11 +35,25 @@
   failed_when: patch_linux_needs_restarting.rc not in [0, 1]
   check_mode: false
 
+- name: Work out whether a reboot is needed
+  # needs-restarting only sees what is already installed, so in check mode,
+  # where nothing gets installed, it always says no. There the answer is
+  # predicted instead, from whether dnf would update one of the core packages
+  # that needs-restarting itself treats as needing a reboot.
+  ansible.builtin.set_fact:
+    patch_linux_reboot_needed: >-
+      {{ patch_linux_force_reboot | bool
+         or patch_linux_needs_restarting.rc == 1
+         or (ansible_check_mode
+             and (patch_linux_dnf.results | default([])
+                  | select('match', '^Installed: (' ~ (patch_linux_reboot_packages | join('|')) ~ ')-[0-9]')
+                  | list | length > 0)) }}
+
 - name: Work out the reboot group
   ansible.builtin.set_fact:
     patch_linux_reboot_group: >-
       {%- set short_name = (inventory_hostname | lower).split('.')[0] -%}
-      {%- if not (patch_linux_force_reboot | bool or patch_linux_needs_restarting.rc == 1) -%}
+      {%- if not (patch_linux_reboot_needed | bool) -%}
       none
       {%- elif short_name in (patch_linux_scheduled_reboot_hosts | map('lower') | list) -%}
       scheduled
@@ -63,4 +77,5 @@
            'last': 'Reboot needed. Rebooting after every other host, one at a time.',
            'scheduled': 'Reboot needed. This host runs the job, so it gets a reboot '
                         ~ patch_linux_scheduled_reboot_delay ~ ' minutes after the run ends.'
-         }[patch_linux_reboot_group] }}
+         }[patch_linux_reboot_group] }}{{ ' (Predicted: check mode installed nothing.)'
+                                          if ansible_check_mode and patch_linux_reboot_group != 'none' else '' }}
