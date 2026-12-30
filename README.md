@@ -96,6 +96,7 @@ Playbooks
 | `ConfigureWindows.yml` | `ConfigureWindows` | Windows member server baseline, then Zabbix and Prometheus onboarding |
 | `ConfigureMonitoringWindows.yml` | `ConfigureMonitoringWindows` | Monitoring agents only, for in-service and Tier 0 Windows hosts |
 | `ExpandLinuxDisk.yml` | `ExpandLinuxDisk` | Grow a Linux filesystem into space already added to the virtual disk |
+| `PatchLinux.yml` | `PatchLinux` | Run by hand when needed: apply every dnf update to the `AlmaLinux` group, reboot one host at a time, and give the Ascender host a delayed reboot |
 
 ### Scheduled jobs
 
@@ -104,7 +105,6 @@ Playbooks
 | `PhotoPipelineIngest.yml` | `PhotoPipelineIngest` | Nightly: Dropbox Camera Uploads to Immich, then file the originals into Photos By Date in Google Drive and Dropbox (HLT-1, HLT-99) |
 | `PhotoPipelineBackup.yml` | `PhotoPipelineBackup` | Nightly, after the ingest: mirror Immich changes, deletions included, onto the Storage1 backup (HLT-1) |
 | `PhotoPipelineUsb.yml` | `PhotoPipelineUsb` | Nightly, after the backup: keep the detachable USB photo drive on Storage3 current; skips quietly when it is unplugged (HLT-1) |
-| `PatchLinux.yml` | `PatchLinux` | Monthly: apply every dnf update to the `AlmaLinux` group, reboot one host at a time, and give the Ascender host a delayed reboot |
 
 ### DNS, certificates, infrastructure
 
