@@ -1,11 +1,12 @@
 PatchLinux
 ==========
 
-Monthly patching for the AlmaLinux hosts. Applies **every** available update
-with dnf, then reboots the hosts that need it in a safe order, one at a time,
-checking each one before moving on.
+Patching for the AlmaLinux hosts. Applies **every** available update with dnf,
+then reboots the hosts that need it in a safe order, one at a time, checking
+each one before moving on.
 
-It is meant to run on a schedule from Ascender, which brings one complication:
+It is run by hand from Ascender when needed, not on a schedule. Running from
+Ascender brings one complication:
 Ascender runs as a pod on `jax-k3s001l`, so rebooting that VM mid-run would kill
 the job that is doing the patching. That host is updated like the rest, but
 given a **delayed** reboot that fires a few minutes after the job has finished.
@@ -91,19 +92,22 @@ What it does not do
 - **Container images are not updated.** Those go through the `k3s` repo and
   Docker.
 
-Scheduling in Ascender
+Running it in Ascender
 ----------------------
 
-1. Create a job template:
-   - Playbook: `PatchLinux.yml`.
-   - Inventory: the one that holds the `AlmaLinux` group.
-   - Credential: the Vault lookup credential the other templates use.
-2. Add a monthly schedule to it, at a time that stays clear of the Monday
-   1–4 AM backup window, for example the first Saturday at 03:00.
+The job template:
 
-Run it once by hand first, ideally with `--check` (Ascender's "Check" job type).
-That shows what would be updated and who would reboot, without changing
-anything. In check mode the reboot decision is a prediction, because
+- Playbook: `PatchLinux.yml`.
+- Inventory: the one that holds the `AlmaLinux` group.
+- Credentials: the Vault lookup credential the other templates use, plus the
+  Ascender SSH key (Machine credential) for key-only hosts like `DIO-MON001L`.
+
+There is no schedule. Launch it by hand when updates are due, at a time that
+stays clear of the Monday 1–4 AM backup window. Expect Zabbix alerts while the
+hosts reboot.
+
+Do a Check run first (Ascender's "Check" job type, or `--check`). It shows
+what would be updated and who would reboot, without changing anything. In check mode the reboot decision is a prediction, because
 `dnf needs-restarting` can only judge packages that are actually installed. A
 host is predicted to need a reboot when dnf would update one of
 `patch_linux_reboot_packages` (the kernel, glibc, systemd and the rest of

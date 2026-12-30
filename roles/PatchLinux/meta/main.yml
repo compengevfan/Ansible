@@ -1,6 +1,6 @@
 galaxy_info:
   author: Chris Dupree
-  description: Monthly dnf patching for AlmaLinux with ordered, verified reboots
+  description: dnf patching for AlmaLinux with ordered, verified reboots
   company: evorigin.com
   license: MIT
   min_ansible_version: "2.12"

@@ -1,5 +1,5 @@
 ---
-# Monthly patching for every AlmaLinux host, run on a schedule from Ascender.
+# Patching for every AlmaLinux host, run by hand from Ascender when needed.
 #
 # Ascender runs as a pod on JAX-K3S001L, so rebooting that VM in the middle of
 # the job would kill the job. Every host is updated, but the reboots happen in

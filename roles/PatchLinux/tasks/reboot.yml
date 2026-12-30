@@ -5,7 +5,7 @@
 
 - name: Reboot to apply the updates
   ansible.builtin.reboot:
-    msg: "Rebooting to apply the monthly updates (PatchLinux)"
+    msg: "Rebooting to apply updates (PatchLinux)"
     reboot_timeout: "{{ patch_linux_reboot_timeout }}"
 
 - name: Verify the host after the reboot

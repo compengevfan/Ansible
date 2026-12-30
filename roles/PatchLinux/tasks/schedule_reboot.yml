@@ -10,7 +10,7 @@
 - name: Schedule a reboot {{ patch_linux_scheduled_reboot_delay }} minutes from now
   ansible.builtin.command: >-
     shutdown -r +{{ patch_linux_scheduled_reboot_delay | int }}
-    "Rebooting to apply the monthly updates (PatchLinux)"
+    "Rebooting to apply updates (PatchLinux)"
   register: patch_linux_scheduled_reboot
   changed_when: true
 
